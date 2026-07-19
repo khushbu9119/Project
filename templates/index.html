@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lost & Found Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cork:#b5875a;
+    --cork-dark:#8f6a41;
+    --paper:#faf4e6;
+    --paper-shadow: rgba(40,26,10,0.35);
+    --ink:#211a12;
+    --ink-soft:#5b4d3a;
+    --stamp-red:#b23a2f;
+    --found-green:#4c6b47;
+    --mustard:#dba431;
+    --line:#e4d6b8;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Work Sans', sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 20% 20%, rgba(0,0,0,0.05) 0, transparent 40%),
+      radial-gradient(circle at 80% 60%, rgba(0,0,0,0.05) 0, transparent 40%),
+      repeating-radial-gradient(circle at 0 0, rgba(255,255,255,0.03) 0, rgba(255,255,255,0.03) 2px, transparent 2px, transparent 14px),
+      linear-gradient(var(--cork), var(--cork-dark));
+    min-height:100vh;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:28px 20px 80px;}
+
+  header{
+    text-align:center;
+    margin-bottom:28px;
+  }
+  header .board-sign{
+    display:inline-block;
+    background:var(--paper);
+    padding:14px 34px 18px;
+    transform:rotate(-1.2deg);
+    box-shadow:0 10px 22px var(--paper-shadow);
+    border:1px solid var(--line);
+    position:relative;
+  }
+  header .board-sign::before{
+    content:"";
+    position:absolute; top:-9px; left:50%; transform:translateX(-50%);
+    width:16px; height:16px; border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, #ff8a80, #b23a2f);
+    box-shadow:0 3px 4px rgba(0,0,0,0.4);
+  }
+  h1{
+    font-family:'Permanent Marker', cursive;
+    font-weight:400;
+    font-size:2.4rem;
+    margin:0;
+    letter-spacing:0.5px;
+    color:var(--ink);
+  }
+  header p{
+    margin:6px 0 0;
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.78rem;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+
+  nav{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    margin-bottom:26px;
+    flex-wrap:wrap;
+  }
+  nav button{
+    font-family:'Work Sans', sans-serif;
+    font-weight:600;
+    font-size:0.9rem;
+    padding:10px 20px;
+    border-radius:6px;
+    border:2px solid var(--ink);
+    background:var(--paper);
+    color:var(--ink);
+    cursor:pointer;
+    transition:transform 0.15s ease, background 0.15s ease;
+  }
+  nav button.active{
+    background:var(--mustard);
+    transform:translateY(-2px);
+  }
+  nav button:hover{ transform:translateY(-2px); }
+
+  section{ display:none; }
+  section.active{ display:block; }
+
+  .card-panel{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:26px;
+    box-shadow:0 12px 26px var(--paper-shadow);
+    max-width:620px;
+    margin:0 auto;
+  }
+
+  .toggle-row{
+    display:flex;
+    gap:10px;
+    margin-bottom:20px;
+  }
+  .toggle-row button{
+    flex:1;
+    padding:12px;
+    border-radius:6px;
+    border:2px solid var(--ink);
+    background:transparent;
+    font-weight:700;
+    font-family:'Work Sans', sans-serif;
+    cursor:pointer;
+    color:var(--ink);
+  }
+  .toggle-row button[data-type="lost"].selected{
+    background:var(--stamp-red); color:white; border-color:var(--stamp-red);
+  }
+  .toggle-row button[data-type="found"].selected{
+    background:var(--found-green); color:white; border-color:var(--found-green);
+  }
+
+  label{
+    display:block;
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.72rem;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    color:var(--ink-soft);
+    margin:16px 0 6px;
+  }
+  input[type="text"], textarea, select, input[type="date"]{
+    width:100%;
+    padding:10px 12px;
+    font-family:'Work Sans', sans-serif;
+    font-size:0.95rem;
+    border:1.5px solid var(--line);
+    border-radius:6px;
+    background:#fffdf8;
+    color:var(--ink);
+  }
+  textarea{ resize:vertical; min-height:80px; }
+
+  .photo-zone{
+    margin-top:16px;
+    border:2px dashed var(--line);
+    border-radius:8px;
+    padding:14px;
+    text-align:center;
+    background:#fffdf8;
+  }
+  .photo-actions{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:10px;}
+  .photo-actions button{
+    padding:8px 14px;
+    border-radius:6px;
+    border:1.5px solid var(--ink);
+    background:var(--paper);
+    font-family:'Work Sans', sans-serif;
+    font-weight:600;
+    font-size:0.85rem;
+    cursor:pointer;
+  }
+  video, canvas, .preview-img{
+    width:100%;
+    max-width:360px;
+    border-radius:6px;
+    display:block;
+    margin:10px auto 0;
+    background:#000;
+  }
+  .preview-img{ background:none; }
+  #camError{ color:var(--stamp-red); font-size:0.85rem; margin-top:8px; display:none; }
+
+  .submit-btn{
+    margin-top:22px;
+    width:100%;
+    padding:14px;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    border-radius:6px;
+    font-family:'Work Sans', sans-serif;
+    font-weight:700;
+    font-size:1rem;
+    cursor:pointer;
+    letter-spacing:0.3px;
+  }
+  .submit-btn:hover{ background:#3a2f1f; }
+  #formMsg{
+    text-align:center;
+    margin-top:12px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.8rem;
+    color:var(--found-green);
+    display:none;
+  }
+
+  .browse-controls{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:center;
+    margin-bottom:24px;
+  }
+  .browse-controls input[type="text"]{ max-width:280px; }
+  .filter-btn{
+    padding:8px 16px;
+    border-radius:20px;
+    border:1.5px solid var(--ink);
+    background:var(--paper);
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.75rem;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    cursor:pointer;
+  }
+  .filter-btn.active{ background:var(--mustard); }
+
+  .board-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(230px, 1fr));
+    gap:26px;
+  }
+  .notice{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:16px 14px 18px;
+    box-shadow:0 10px 18px var(--paper-shadow);
+    position:relative;
+    transform:rotate(var(--tilt, -1deg));
+  }
+  .notice::before{
+    content:"";
+    position:absolute; top:-8px; left:50%; transform:translateX(-50%);
+    width:14px; height:14px; border-radius:50%;
+    box-shadow:0 3px 4px rgba(0,0,0,0.35);
+  }
+  .notice.lost::before{ background:radial-gradient(circle at 35% 35%, #ff8a80, var(--stamp-red)); }
+  .notice.found::before{ background:radial-gradient(circle at 35% 35%, #a6d3a0, var(--found-green)); }
+  .notice img{
+    width:100%;
+    height:150px;
+    object-fit:cover;
+    border-radius:4px;
+    margin-bottom:10px;
+    border:1px solid var(--line);
+  }
+  .notice .no-photo{
+    width:100%; height:150px;
+    display:flex; align-items:center; justify-content:center;
+    background:#eee3cc;
+    border-radius:4px;
+    margin-bottom:10px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.7rem;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+  }
+  .notice .tag{
+    display:inline-block;
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.65rem;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    padding:3px 8px;
+    border-radius:10px;
+    margin-bottom:8px;
+    color:white;
+  }
+  .notice.lost .tag{ background:var(--stamp-red); }
+  .notice.found .tag{ background:var(--found-green); }
+  .notice h3{
+    margin:0 0 6px;
+    font-family:'Work Sans', sans-serif;
+    font-size:1.05rem;
+  }
+  .notice p.desc{
+    font-size:0.85rem;
+    color:var(--ink-soft);
+    margin:0 0 10px;
+    line-height:1.4;
+  }
+  .notice .meta{
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.68rem;
+    color:var(--ink-soft);
+    margin:2px 0;
+  }
+  .notice .resolve-btn{
+    margin-top:10px;
+    width:100%;
+    padding:7px;
+    border-radius:5px;
+    border:1.5px solid var(--ink);
+    background:transparent;
+    font-family:'Work Sans', sans-serif;
+    font-size:0.78rem;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .notice .resolve-btn:hover{ background:var(--ink); color:var(--paper); }
+  .empty-state{
+    text-align:center;
+    color:#fffaf0;
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.85rem;
+    padding:60px 20px;
+  }
+  footer{
+    text-align:center;
+    margin-top:50px;
+    color:#fffaf0;
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.68rem;
+    opacity:0.8;
+  }
+  @media (max-width:480px){
+    h1{ font-size:1.8rem; }
+    .card-panel{ padding:18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="board-sign">
+      <h1>Lost & Found</h1>
+      <p>College Notice Board</p>
+    </div>
+  </header>
+
+  <nav>
+    <button class="tab-btn active" data-tab="report">Post a Notice</button>
+    <button class="tab-btn" data-tab="browse">Browse Board</button>
+  </nav>
+
+  <section id="report" class="active">
+    <div class="card-panel">
+      <div class="toggle-row">
+        <button type="button" data-type="lost" class="selected">I Lost Something</button>
+        <button type="button" data-type="found">I Found Something</button>
+      </div>
+
+      <label for="itemTitle">Item name</label>
+      <input type="text" id="itemTitle" placeholder="e.g. Blue water bottle, ID card, umbrella">
+
+      <label for="itemCategory">Category</label>
+      <select id="itemCategory">
+        <option>Electronics</option>
+        <option>ID / Documents</option>
+        <option>Bag / Backpack</option>
+        <option>Books / Stationery</option>
+        <option>Clothing / Accessories</option>
+        <option>Keys</option>
+        <option>Other</option>
+      </select>
+
+      <label for="itemDesc">Description</label>
+      <textarea id="itemDesc" placeholder="Color, brand, any identifying marks..."></textarea>
+
+      <label for="itemLocation">Location</label>
+      <input type="text" id="itemLocation" placeholder="e.g. Library 2nd floor, Canteen, Block C">
+
+      <label for="itemDate">Date</label>
+      <input type="date" id="itemDate">
+
+      <label for="itemContact">Your contact (phone or email)</label>
+      <input type="text" id="itemContact" placeholder="So others can reach you">
+
+      <label>Photo</label>
+      <div class="photo-zone">
+        <div class="photo-actions">
+          <button type="button" id="startCamBtn">Use Camera</button>
+          <button type="button" id="uploadBtn">Upload Photo</button>
+          <input type="file" id="fileInput" accept="image/*" style="display:none">
+        </div>
+        <video id="camVideo" style="display:none" autoplay playsinline></video>
+        <button type="button" id="captureBtn" style="display:none; margin:10px auto 0;">Capture Photo</button>
+        <canvas id="camCanvas" style="display:none"></canvas>
+        <img id="previewImg" class="preview-img" style="display:none">
+        <button type="button" id="retakeBtn" style="display:none; margin:10px auto 0;">Retake / Remove</button>
+        <div id="camError"></div>
+      </div>
+
+      <button class="submit-btn" id="submitBtn">Post to Board</button>
+      <div id="formMsg"></div>
+    </div>
+  </section>
+
+  <section id="browse">
+    <div class="browse-controls">
+      <input type="text" id="searchInput" placeholder="Search items...">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="lost">Lost</button>
+      <button class="filter-btn" data-filter="found">Found</button>
+    </div>
+    <div class="board-grid" id="boardGrid"></div>
+  </section>
+
+  <footer>Shared board — notices are visible to everyone who opens this page. Mark items resolved once reunited.</footer>
+</div>
+
+<script>
+// Point this at your backend. If you deploy the server elsewhere, change this URL.
+const SERVER_ORIGIN = window.location.origin;
+const API_BASE = `${SERVER_ORIGIN}/api/items`;
+
+let currentType = 'lost';
+let capturedPhoto = null; // data URL from camera/upload, converted to a Blob on submit
+let stream = null;
+
+// ---- Tabs ----
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab === 'browse') renderBoard();
+  });
+});
+
+// ---- Lost/Found toggle ----
+document.querySelectorAll('.toggle-row button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.toggle-row button').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');
+    currentType = btn.dataset.type;
+  });
+});
+
+document.getElementById('itemDate').valueAsDate = new Date();
+
+// ---- Camera ----
+const camVideo = document.getElementById('camVideo');
+const camCanvas = document.getElementById('camCanvas');
+const previewImg = document.getElementById('previewImg');
+const camError = document.getElementById('camError');
+
+document.getElementById('startCamBtn').addEventListener('click', async ()=>{
+  camError.style.display = 'none';
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    camVideo.srcObject = stream;
+    camVideo.style.display = 'block';
+    document.getElementById('captureBtn').style.display = 'inline-block';
+    previewImg.style.display = 'none';
+    capturedPhoto = null;
+  }catch(err){
+    camError.textContent = "Couldn't access camera. Try 'Upload Photo' instead.";
+    camError.style.display = 'block';
+  }
+});
+
+document.getElementById('captureBtn').addEventListener('click', ()=>{
+  const maxW = 480;
+  const scale = maxW / camVideo.videoWidth;
+  camCanvas.width = maxW;
+  camCanvas.height = camVideo.videoHeight * scale;
+  const ctx = camCanvas.getContext('2d');
+  ctx.drawImage(camVideo, 0, 0, camCanvas.width, camCanvas.height);
+  capturedPhoto = camCanvas.toDataURL('image/jpeg', 0.7);
+  previewImg.src = capturedPhoto;
+  previewImg.style.display = 'block';
+  document.getElementById('retakeBtn').style.display = 'inline-block';
+  stopCamera();
+  camVideo.style.display = 'none';
+  document.getElementById('captureBtn').style.display = 'none';
+});
+
+document.getElementById('retakeBtn').addEventListener('click', ()=>{
+  capturedPhoto = null;
+  previewImg.style.display = 'none';
+  document.getElementById('retakeBtn').style.display = 'none';
+});
+
+function stopCamera(){
+  if(stream){
+    stream.getTracks().forEach(t=>t.stop());
+    stream = null;
+  }
+}
+
+document.getElementById('uploadBtn').addEventListener('click', ()=>{
+  document.getElementById('fileInput').click();
+});
+
+document.getElementById('fileInput').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    const img = new Image();
+    img.onload = ()=>{
+      const maxW = 480;
+      const scale = Math.min(1, maxW / img.width);
+      camCanvas.width = img.width * scale;
+      camCanvas.height = img.height * scale;
+      const ctx = camCanvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, camCanvas.width, camCanvas.height);
+      capturedPhoto = camCanvas.toDataURL('image/jpeg', 0.7);
+      previewImg.src = capturedPhoto;
+      previewImg.style.display = 'block';
+      document.getElementById('retakeBtn').style.display = 'inline-block';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+// ---- API helpers ----
+async function fetchItems({ type = 'all', resolved = false, search = '' } = {}){
+  const params = new URLSearchParams({ type, resolved: String(resolved) });
+  if(search) params.set('search', search);
+  const res = await fetch(`${API_BASE}?${params.toString()}`);
+  if(!res.ok) throw new Error('Failed to load items');
+  return res.json();
+}
+
+async function createItem(formData){
+  const res = await fetch(API_BASE, { method: 'POST', body: formData });
+  if(!res.ok){
+    const body = await res.json().catch(()=>({}));
+    throw new Error(body.error || 'Failed to post item');
+  }
+  return res.json();
+}
+
+async function resolveItem(id){
+  const res = await fetch(`${API_BASE}/${id}/resolve`, { method: 'PATCH' });
+  if(!res.ok) throw new Error('Failed to mark resolved');
+  return res.json();
+}
+
+// Converts the data URL from the camera/upload preview into a Blob for FormData
+function dataUrlToBlob(dataUrl){
+  const [header, base64] = dataUrl.split(',');
+  const mime = header.match(/:(.*?);/)[1];
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for(let i=0; i<binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+// ---- Submit ----
+document.getElementById('submitBtn').addEventListener('click', async ()=>{
+  const title = document.getElementById('itemTitle').value.trim();
+  const desc = document.getElementById('itemDesc').value.trim();
+  const location = document.getElementById('itemLocation').value.trim();
+  const date = document.getElementById('itemDate').value;
+  const contact = document.getElementById('itemContact').value.trim();
+  const category = document.getElementById('itemCategory').value;
+  const msg = document.getElementById('formMsg');
+
+  if(!title || !location || !contact){
+    msg.style.color = '#b23a2f';
+    msg.textContent = 'Please fill in the item name, location, and your contact info.';
+    msg.style.display = 'block';
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append('type', currentType);
+  formData.append('title', title);
+  formData.append('description', desc);
+  formData.append('category', category);
+  formData.append('location', location);
+  formData.append('date', date);
+  formData.append('contact', contact);
+  if(capturedPhoto){
+    formData.append('photo', dataUrlToBlob(capturedPhoto), 'photo.jpg');
+  }
+
+  const submitBtn = document.getElementById('submitBtn');
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Posting...';
+
+  try{
+    await createItem(formData);
+
+    msg.style.color = 'var(--found-green)';
+    msg.textContent = 'Posted! Check the Browse Board tab to see it live.';
+    msg.style.display = 'block';
+
+    document.getElementById('itemTitle').value = '';
+    document.getElementById('itemDesc').value = '';
+    document.getElementById('itemLocation').value = '';
+    document.getElementById('itemContact').value = '';
+    capturedPhoto = null;
+    previewImg.style.display = 'none';
+    document.getElementById('retakeBtn').style.display = 'none';
+  }catch(err){
+    msg.style.color = '#b23a2f';
+    msg.textContent = `Couldn't reach the server. Make sure the backend is running (${err.message}).`;
+    msg.style.display = 'block';
+  }finally{
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Post to Board';
+  }
+});
+
+// ---- Browse ----
+let activeFilter = 'all';
+document.querySelectorAll('.filter-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.filter;
+    renderBoard();
+  });
+});
+document.getElementById('searchInput').addEventListener('input', renderBoard);
+
+async function renderBoard(){
+  const grid = document.getElementById('boardGrid');
+  grid.innerHTML = '<div class="empty-state">Loading board...</div>';
+  const query = document.getElementById('searchInput').value;
+
+  let items;
+  try{
+    items = await fetchItems({ type: activeFilter, resolved: false, search: query });
+  }catch(err){
+    grid.innerHTML = `<div class="empty-state">Couldn't reach the server. Make sure the backend is running at ${API_BASE}.</div>`;
+    return;
+  }
+
+  if(items.length === 0){
+    grid.innerHTML = '<div class="empty-state">Nothing here yet. Be the first to post a notice.</div>';
+    return;
+  }
+
+  grid.innerHTML = '';
+  items.forEach((it, idx)=>{
+    const tilt = (idx % 2 === 0 ? -1 : 1) * (1 + (idx % 3));
+    const card = document.createElement('div');
+    card.className = `notice ${it.type}`;
+    card.style.setProperty('--tilt', `${tilt}deg`);
+    const photoSrc = it.photoUrl ? `${SERVER_ORIGIN}${it.photoUrl}` : null;
+    card.innerHTML = `
+      <span class="tag">${it.type === 'lost' ? 'Lost' : 'Found'} · ${it.category}</span>
+      ${photoSrc ? `<img src="${photoSrc}" alt="${escapeHtml(it.title)}">` : `<div class="no-photo">No photo</div>`}
+      <h3>${escapeHtml(it.title)}</h3>
+      <p class="desc">${escapeHtml(it.description || 'No description provided.')}</p>
+      <div class="meta">📍 ${escapeHtml(it.location)}</div>
+      <div class="meta">📅 ${it.date || '—'}</div>
+      <div class="meta">✉️ ${escapeHtml(it.contact)}</div>
+      <button class="resolve-btn" data-id="${it._id}">Mark as Resolved</button>
+    `;
+    grid.appendChild(card);
+  });
+
+  grid.querySelectorAll('.resolve-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      try{
+        await resolveItem(btn.dataset.id);
+        renderBoard();
+      }catch(err){
+        alert("Couldn't mark this item as resolved. Please try again.");
+      }
+    });
+  });
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+renderBoard();
+</script>
+</body>
+</html>
